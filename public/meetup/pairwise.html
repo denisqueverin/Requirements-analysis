@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр: ручное попарное тестирование</title>
+    <style>
+        :root {
+            --bg: #f5f7fb;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+            --text: #1a202c;
+            --text-secondary: #4a5568;
+            --primary: #3182ce;
+            --primary-hover: #2b6cb0;
+            --success: #38a169;
+            --warning: #d69e2e;
+            --danger: #e53e3e;
+            --radius: 12px;
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            padding: 2rem 2rem 2.5rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 1.8rem;
+        }
+
+        .explanation {
+            background: #f0f9ff;
+            border-left: 4px solid var(--primary);
+            border-radius: 0 10px 10px 0;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .explanation strong {
+            color: var(--text);
+        }
+
+        .params-panel {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .params-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .params-header h2 {
+            font-size: 1.3rem;
+            color: var(--text);
+        }
+
+        .btn {
+            padding: 0.6rem 1.3rem;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.95rem;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: #ebf4ff;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+        .btn-danger:hover {
+            background: #c53030;
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+        .btn-success:hover {
+            background: #2f855a;
+        }
+
+        .param-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .param-name-input {
+            flex: 0 0 150px;
+            padding: 0.6rem 0.8rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .param-values-input {
+            flex: 1 1 300px;
+            padding: 0.6rem 0.8rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .param-values-input:focus,
+        .param-name-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.2);
+        }
+
+        .remove-param-btn {
+            background: none;
+            border: none;
+            color: #a0aec0;
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: color 0.2s;
+            line-height: 1;
+            padding: 0 0.3rem;
+        }
+
+        .remove-param-btn:hover {
+            color: var(--danger);
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .test-table-wrapper {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 0.8rem;
+            border-bottom: 2px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 0.6rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .test-value-select {
+            padding: 0.4rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            width: 100%;
+            min-width: 100px;
+        }
+
+        .delete-test-btn {
+            background: none;
+            border: none;
+            color: #a0aec0;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        .delete-test-btn:hover {
+            color: var(--danger);
+        }
+
+        .coverage-report {
+            background: #f8fafc;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .coverage-report h3 {
+            margin-bottom: 1rem;
+        }
+
+        .pair-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .pair-badge {
+            padding: 0.3rem 0.7rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-family: monospace;
+            background: #e2e8f0;
+        }
+
+        .pair-covered {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .pair-uncovered {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .empty-message {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                padding: 1.5rem;
+            }
+            .param-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧩 Ручное попарное тестирование</h1>
+        <p class="subtitle">Попробуйте сами составить минимальный набор тестов, покрывающий все пары значений</p>
+
+        <div class="explanation">
+            <strong>Задание:</strong> Ниже заданы параметры и их возможные значения. Ваша цель — вручную создать несколько тестов (строк), так чтобы <strong>каждая пара значений разных параметров встретилась хотя бы один раз</strong>. Используйте как можно меньше тестов. После добавления нажмите «Проверить покрытие», и система покажет, все ли пары покрыты. Хороший результат для примера по умолчанию — 9 тестов.
+        </div>
+
+        <!-- Редактор параметров -->
+        <div class="params-panel">
+            <div class="params-header">
+                <h2>⚙️ Параметры и значения</h2>
+                <button class="btn" id="addParamBtn">➕ Добавить параметр</button>
+            </div>
+            <div id="paramsList"></div>
+            <small style="color: #718096;">Значения вводите через запятую. Изменения сбрасывают созданные тесты.</small>
+        </div>
+
+        <!-- Область ручного ввода тестов -->
+        <div class="action-bar">
+            <button class="btn btn-success" id="addTestBtn">➕ Добавить тест</button>
+            <button class="btn btn-outline" id="checkCoverageBtn">🔍 Проверить покрытие</button>
+            <button class="btn btn-outline" id="clearTestsBtn">🧹 Очистить все тесты</button>
+            <span style="margin-left: auto; font-weight: 500;" id="testCount">Тестов: 0</span>
+        </div>
+
+        <div class="test-table-wrapper">
+            <table id="testsTable">
+                <thead id="testsTableHead"></thead>
+                <tbody id="testsTableBody">
+                    <tr><td colspan="100%" class="empty-message">Добавьте первый тест, нажав кнопку выше.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Отчёт о покрытии -->
+        <div id="coverageReport" class="coverage-report" style="display: none;">
+            <h3>📊 Отчёт о покрытии пар</h3>
+            <div id="coverageStats"></div>
+            <div id="uncoveredPairsContainer" style="margin-top: 1rem;">
+                <strong>Пропущенные пары:</strong>
+                <div id="uncoveredList" class="pair-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // Начальные параметры (пример)
+            const defaultParams = [
+                { name: 'Цвет', values: ['Красный', 'Синий', 'Зелёный'] },
+                { name: 'Размер', values: ['S', 'M', 'L'] },
+                { name: 'Материал', values: ['Хлопок', 'Кожа'] }
+            ];
+
+            let params = JSON.parse(JSON.stringify(defaultParams));
+            let manualTests = []; // массив массивов значений (по порядку параметров)
+
+            // DOM элементы
+            const paramsListEl = document.getElementById('paramsList');
+            const addParamBtn = document.getElementById('addParamBtn');
+            const addTestBtn = document.getElementById('addTestBtn');
+            const checkCoverageBtn = document.getElementById('checkCoverageBtn');
+            const clearTestsBtn = document.getElementById('clearTestsBtn');
+            const testsTableHead = document.getElementById('testsTableHead');
+            const testsTableBody = document.getElementById('testsTableBody');
+            const testCountSpan = document.getElementById('testCount');
+            const coverageReport = document.getElementById('coverageReport');
+            const coverageStats = document.getElementById('coverageStats');
+            const uncoveredList = document.getElementById('uncoveredList');
+
+            // Рендер редактора параметров
+            function renderParams() {
+                paramsListEl.innerHTML = '';
+                params.forEach((param, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'param-row';
+                    row.innerHTML = `
+                        <input type="text" class="param-name-input" value="${escapeHtml(param.name)}" data-index="${index}" data-field="name">
+                        <input type="text" class="param-values-input" value="${escapeHtml(param.values.join(', '))}" data-index="${index}" data-field="values">
+                        <button class="remove-param-btn" data-index="${index}" title="Удалить параметр">✕</button>
+                    `;
+                    paramsListEl.appendChild(row);
+                });
+
+                // Обработчики изменений
+                document.querySelectorAll('.param-name-input').forEach(input => {
+                    input.addEventListener('input', function() {
+                        const idx = parseInt(this.dataset.index);
+                        params[idx].name = this.value.trim() || 'Параметр ' + (idx + 1);
+                        resetTestsAndCoverage();
+                    });
+                });
+
+                document.querySelectorAll('.param-values-input').forEach(input => {
+                    input.addEventListener('change', function() {
+                        const idx = parseInt(this.dataset.index);
+                        const raw = this.value.trim();
+                        params[idx].values = raw ? raw.split(',').map(v => v.trim()).filter(v => v.length > 0) : [];
+                        resetTestsAndCoverage();
+                    });
+                });
+
+                document.querySelectorAll('.remove-param-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const idx = parseInt(this.dataset.index);
+                        if (params.length <= 1) {
+                            alert('Должен остаться хотя бы один параметр.');
+                            return;
+                        }
+                        params.splice(idx, 1);
+                        renderParams();
+                        resetTestsAndCoverage();
+                    });
+                });
+            }
+
+            function escapeHtml(text) {
+                return String(text).replace(/[&<>"']/g, function(m) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+                });
+            }
+
+            // Сброс тестов и отчёта
+            function resetTestsAndCoverage() {
+                manualTests = [];
+                renderTestsTable();
+                coverageReport.style.display = 'none';
+            }
+
+            // Отрисовка заголовка таблицы с параметрами
+            function renderTestsTable() {
+                testsTableHead.innerHTML = '';
+                if (params.length === 0) {
+                    testsTableBody.innerHTML = '<tr><td colspan="100%" class="empty-message">Нет параметров</td></tr>';
+                    testCountSpan.textContent = 'Тестов: 0';
+                    return;
+                }
+
+                let headerRow = '<tr><th>№</th>';
+                params.forEach(p => headerRow += `<th>${escapeHtml(p.name)}</th>`);
+                headerRow += '<th></th></tr>'; // колонка удаления
+                testsTableHead.innerHTML = headerRow;
+
+                if (manualTests.length === 0) {
+                    testsTableBody.innerHTML = `<tr><td colspan="${params.length + 2}" class="empty-message">Нет добавленных тестов</td></tr>`;
+                } else {
+                    testsTableBody.innerHTML = '';
+                    manualTests.forEach((test, idx) => {
+                        const row = document.createElement('tr');
+                        let cells = `<td>${idx + 1}</td>`;
+                        test.forEach((val, paramIdx) => {
+                            cells += `<td>${escapeHtml(val)}</td>`;
+                        });
+                        cells += `<td><button class="delete-test-btn" data-index="${idx}">✕</button></td>`;
+                        row.innerHTML = cells;
+                        testsTableBody.appendChild(row);
+                    });
+
+                    // обработчики удаления
+                    document.querySelectorAll('.delete-test-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const idx = parseInt(this.dataset.index);
+                            manualTests.splice(idx, 1);
+                            renderTestsTable();
+                            coverageReport.style.display = 'none';
+                        });
+                    });
+                }
+                testCountSpan.textContent = `Тестов: ${manualTests.length}`;
+            }
+
+            // Добавление нового теста (выпадающие списки значений)
+            function addManualTest() {
+                if (params.length === 0) {
+                    alert('Сначала задайте хотя бы один параметр.');
+                    return;
+                }
+                // Создаём строку с выбором значений
+                const newTest = params.map(p => p.values.length > 0 ? p.values[0] : ''); // значения по умолчанию
+                manualTests.push(newTest);
+                renderTestsTable();
+                coverageReport.style.display = 'none';
+
+                // Теперь заменяем ячейки последней строки на <select> для редактирования
+                const rows = testsTableBody.querySelectorAll('tr');
+                const lastRow = rows[rows.length - 1];
+                if (lastRow && !lastRow.querySelector('.empty-message')) {
+                    const cells = lastRow.querySelectorAll('td');
+                    // ячейки: №, param1, param2, ..., delete
+                    for (let i = 1; i <= params.length; i++) {
+                        const cell = cells[i];
+                        const paramIdx = i - 1;
+                        const select = document.createElement('select');
+                        select.className = 'test-value-select';
+                        select.setAttribute('data-param', paramIdx);
+                        select.setAttribute('data-test', manualTests.length - 1);
+                        params[paramIdx].values.forEach(val => {
+                            const option = document.createElement('option');
+                            option.value = val;
+                            option.textContent = val;
+                            if (val === newTest[paramIdx]) option.selected = true;
+                            select.appendChild(option);
+                        });
+                        select.addEventListener('change', function() {
+                            const testIdx = parseInt(this.dataset.test);
+                            const pIdx = parseInt(this.dataset.param);
+                            manualTests[testIdx][pIdx] = this.value;
+                            coverageReport.style.display = 'none';
+                        });
+                        cell.innerHTML = '';
+                        cell.appendChild(select);
+                    }
+                }
+            }
+
+            // Проверка покрытия
+            function checkCoverage() {
+                if (manualTests.length === 0) {
+                    alert('Нет тестов для проверки.');
+                    return;
+                }
+
+                // Собираем все возможные пары
+                const allPairs = [];
+                for (let i = 0; i < params.length; i++) {
+                    for (let j = i + 1; j < params.length; j++) {
+                        for (let vi of params[i].values) {
+                            for (let vj of params[j].values) {
+                                allPairs.push({
+                                    param1: i, param2: j,
+                                    val1: vi, val2: vj,
+                                    covered: false
+                                });
+                            }
+                        }
+                    }
+                }
+
+                // Проверяем покрытие каждой пары хотя бы одним тестом
+                for (let test of manualTests) {
+                    for (let pair of allPairs) {
+                        if (!pair.covered &&
+                            test[pair.param1] === pair.val1 &&
+                            test[pair.param2] === pair.val2) {
+                            pair.covered = true;
+                        }
+                    }
+                }
+
+                const coveredCount = allPairs.filter(p => p.covered).length;
+                const totalPairs = allPairs.length;
+                const uncoveredPairs = allPairs.filter(p => !p.covered);
+
+                // Отображаем отчёт
+                coverageReport.style.display = 'block';
+                coverageStats.innerHTML = `
+                    <p>Всего пар значений: <strong>${totalPairs}</strong></p>
+                    <p>Покрыто: <strong style="color: var(--success);">${coveredCount}</strong></p>
+                    <p>Пропущено: <strong style="color: var(--danger);">${uncoveredPairs.length}</strong></p>
+                `;
+
+                if (uncoveredPairs.length > 0) {
+                    uncoveredList.innerHTML = uncoveredPairs.map(p => {
+                        const paramName1 = params[p.param1].name;
+                        const paramName2 = params[p.param2].name;
+                        return `<span class="pair-badge pair-uncovered">${paramName1}=${p.val1} & ${paramName2}=${p.val2}</span>`;
+                    }).join('');
+                } else {
+                    uncoveredList.innerHTML = '<span style="color: var(--success); font-weight:500;">✅ Все пары покрыты! Отличная работа!</span>';
+                }
+            }
+
+            // Обработчики кнопок
+            addParamBtn.addEventListener('click', () => {
+                const newParam = { name: 'Параметр ' + (params.length + 1), values: [''] };
+                params.push(newParam);
+                renderParams();
+                resetTestsAndCoverage();
+            });
+
+            addTestBtn.addEventListener('click', addManualTest);
+
+            checkCoverageBtn.addEventListener('click', checkCoverage);
+
+            clearTestsBtn.addEventListener('click', () => {
+                manualTests = [];
+                renderTestsTable();
+                coverageReport.style.display = 'none';
+            });
+
+            // Инициализация
+            renderParams();
+        })();
+    </script>
+</body>

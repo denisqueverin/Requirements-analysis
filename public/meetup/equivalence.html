@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Классы эквивалентности и граничные значения — Возраст</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fb;
+      margin: 0;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+      max-width: 650px;
+      width: 100%;
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 1.8rem;
+      color: #2d3748;
+      margin: 0 0 1.2rem;
+      text-align: center;
+    }
+
+    /* Кнопка подсказки */
+    .hint-toggle {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+    .hint-btn {
+      background: transparent;
+      border: 2px solid #3182ce;
+      color: #3182ce;
+      font-weight: 600;
+      padding: 0.6rem 1.4rem;
+      border-radius: 30px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+    .hint-btn:hover {
+      background: #ebf4ff;
+    }
+    .hint-btn.active {
+      background: #3182ce;
+      color: white;
+    }
+
+    .legend {
+      background: #edf2f7;
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 2rem;
+      transition: opacity 0.2s;
+    }
+    .legend.hidden {
+      display: none;
+    }
+    .legend h2 {
+      margin: 0 0 0.8rem;
+      font-size: 1.1rem;
+      color: #4a5568;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.4rem;
+      font-size: 0.95rem;
+    }
+    .legend-color {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      margin-right: 0.7rem;
+      flex-shrink: 0;
+    }
+    .legend-text {
+      color: #2d3748;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 0.8rem;
+      margin-bottom: 1.8rem;
+      flex-wrap: wrap;
+    }
+    #ageInput {
+      flex: 2;
+      min-width: 200px;
+      padding: 0.9rem 1.2rem;
+      font-size: 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #ageInput:focus {
+      border-color: #3182ce;
+      box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.2);
+    }
+    #checkBtn {
+      flex: 1;
+      min-width: 120px;
+      background: #3182ce;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      padding: 0.9rem 1rem;
+    }
+    #checkBtn:hover {
+      background: #2b6cb0;
+    }
+    #checkBtn:active {
+      background: #2c5282;
+    }
+    .output {
+      padding: 1rem 1.4rem;
+      border-radius: 12px;
+      background: #edf2f7;
+      color: #2d3748;
+      min-height: 3.5rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      white-space: pre-line;
+    }
+    .output.valid {
+      background: #c6f6d5;
+      border-left: 5px solid #38a169;
+      color: #22543d;
+    }
+    .output.invalid {
+      background: #fed7d7;
+      border-left: 5px solid #e53e3e;
+      color: #742a2a;
+    }
+    .output.notanumber {
+      background: #feebc8;
+      border-left: 5px solid #dd6b20;
+      color: #7b341e;
+    }
+    .output.empty {
+      background: #e2e8f0;
+      border-left: 5px solid #a0aec0;
+      color: #2d3748;
+    }
+    .boundary-note {
+      display: inline-block;
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #2d3748;
+      background: #fefcbf;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+    }
+    .footer-note {
+      margin-top: 1.5rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #718096;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎯 Тестирование поля «Возраст»</h1>
+
+    <!-- Кнопка подсказки -->
+    <div class="hint-toggle">
+      <button id="hintBtn" class="hint-btn">💡 Подсказка </button>
+    </div>
+
+    <!-- Подсказка (изначально скрыта) -->
+    <div id="legend" class="legend hidden">
+      <h2>📋 Подсказка классов эквивалентности</h2>
+      <div class="legend-item"><div class="legend-color" style="background:#38a169;"></div><span class="legend-text"><strong>Валидный КЭ:</strong> 0–120 (например, 25)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:#e53e3e;"></div><span class="legend-text"><strong>Невалидный КЭ:</strong> <0 или >120 (например, -5, 130)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:#dd6b20;"></div><span class="legend-text"><strong>Нечисловой ввод:</strong> буквы, символы, дробные (например, abc, 12.5)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:#a0aec0;"></div><span class="legend-text"><strong>Пустое поле:</strong> (ввод отсутствует)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:#fefcbf;"></div><span class="legend-text"><strong>⭐ Граничные значения:</strong> -1, 0, 1, 119, 120, 121</span></div>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="ageInput" placeholder="Введите возраст..." autofocus>
+      <button id="checkBtn">Проверить</button>
+    </div>
+
+    <div id="output" class="output">Введите значение и нажмите «Проверить»</div>
+    <div class="footer-note">💡 Классы эквивалентности + граничные значения — экономим время на тестировании</div>
+  </div>
+
+  <script>
+    (function() {
+      const input = document.getElementById('ageInput');
+      const checkBtn = document.getElementById('checkBtn');
+      const output = document.getElementById('output');
+      const hintBtn = document.getElementById('hintBtn');
+      const legend = document.getElementById('legend');
+
+      // Переключение подсказки
+      hintBtn.addEventListener('click', function() {
+        legend.classList.toggle('hidden');
+        if (legend.classList.contains('hidden')) {
+          hintBtn.textContent = '💡 Показать подсказку';
+          hintBtn.classList.remove('active');
+        } else {
+          hintBtn.textContent = '🔽 Скрыть подсказку';
+          hintBtn.classList.add('active');
+        }
+      });
+
+      // Граничные значения (прямое указание)
+      const BOUNDARY_VALUES = [-1, 0, 1, 119, 120, 121];
+      const boundaryLabels = {
+        '-1': 'ниже минимума (невалидное)',
+        '0': 'минимум (валидное)',
+        '1': 'минимум + 1 (валидное)',
+        '119': 'максимум - 1 (валидное)',
+        '120': 'максимум (валидное)',
+        '121': 'выше максимума (невалидное)'
+      };
+
+      function getBoundaryLabel(num) {
+        return boundaryLabels[num.toString()] || '';
+      }
+
+      function analyzeInput(rawValue) {
+        const trimmed = rawValue.trim();
+        if (trimmed === '') {
+          return {
+            category: 'empty',
+            message: '⚠️ Пустое поле: обязательно введите значение.',
+            isBoundary: false,
+            boundaryText: ''
+          };
+        }
+
+        const integerRegex = /^-?\d+$/;
+        if (!integerRegex.test(trimmed)) {
+          return {
+            category: 'notanumber',
+            message: '🔤 Нечисловой ввод: допустимы только целые числа (без букв, символов, дробей).',
+            isBoundary: false,
+            boundaryText: ''
+          };
+        }
+
+        const num = parseInt(trimmed, 10);
+        const isBoundary = BOUNDARY_VALUES.includes(num);
+        let boundaryText = '';
+        if (isBoundary) {
+          boundaryText = `⭐ Граничное значение: ${num} (${getBoundaryLabel(num)})`;
+        }
+
+        if (num < 0 || num > 120) {
+          let message = `❌ Невалидное значение: возраст должен быть от 0 до 120. Введено: ${num}`;
+          return {
+            category: 'invalid',
+            message: message,
+            isBoundary,
+            boundaryText
+          };
+        } else {
+          let message = `✅ Валидное значение: возраст ${num} попадает в допустимый диапазон 0–120.`;
+          return {
+            category: 'valid',
+            message: message,
+            isBoundary,
+            boundaryText
+          };
+        }
+      }
+
+      function updateOutput(result) {
+        output.className = 'output ' + result.category;
+        let html = result.message;
+        if (result.isBoundary && result.boundaryText) {
+          html += `<br><span class="boundary-note">${result.boundaryText}</span>`;
+        }
+        output.innerHTML = html;
+      }
+
+      function handleCheck() {
+        const value = input.value;
+        const result = analyzeInput(value);
+        updateOutput(result);
+      }
+
+      checkBtn.addEventListener('click', handleCheck);
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          handleCheck();
+        }
+      });
+
+      input.focus();
+    })();
+  </script>
+</body>
+</html>

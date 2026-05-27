@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр: Таблица принятия решений — расчёт скидки</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card-bg: #ffffff;
+            --border: #dce1e8;
+            --text: #1a1a2e;
+            --text-secondary: #555;
+            --primary: #4a6cf7;
+            --primary-hover: #3651d5;
+            --success-bg: #e6f9ee;
+            --success-text: #0f6b3a;
+            --error-bg: #fdecea;
+            --error-text: #b71c1c;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+            --transition: 0.2s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            padding: 10px 0 40px;
+        }
+
+        /* Заголовок */
+        .header {
+            text-align: center;
+        }
+        .header h1 {
+            font-size: clamp(1.6rem, 3vw, 2.2rem);
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        .header .subtitle {
+            font-size: 1rem;
+            color: var(--text-secondary);
+        }
+
+        /* Карточки */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: clamp(16px, 3vw, 28px);
+            border: 1px solid var(--border);
+        }
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card h3 {
+            font-size: 1.05rem;
+            margin: 16px 0 8px;
+            color: var(--text);
+        }
+
+        /* Правила */
+        .rules-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .rules-list li {
+            background: #f0f4ff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            border-left: 4px solid var(--primary);
+        }
+        .rules-list li code {
+            background: #e0e7ff;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* Таблица */
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 8px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.93rem;
+            min-width: 580px;
+        }
+        th,
+        td {
+            padding: 12px 10px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        th {
+            background: #f8fafc;
+            font-weight: 700;
+            color: var(--text);
+            position: sticky;
+            top: 0;
+            white-space: nowrap;
+        }
+        tbody tr {
+            transition: background var(--transition);
+        }
+        tbody tr:nth-child(even) {
+            background: #fafbfc;
+        }
+        tbody tr:hover {
+            background: #f0f4ff;
+            cursor: pointer;
+        }
+        tbody tr.row-correct {
+            background: var(--success-bg) !important;
+        }
+        tbody tr.row-incorrect {
+            background: var(--error-bg) !important;
+        }
+        td input[type="number"] {
+            width: 80px;
+            padding: 8px 6px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.95rem;
+            transition: border var(--transition), box-shadow var(--transition);
+            font-family: inherit;
+        }
+        td input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.15);
+        }
+        td .indicator {
+            font-size: 1.4rem;
+            display: inline-block;
+            min-width: 32px;
+        }
+        td .hint-small {
+            display: block;
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        /* Подсказка при наведении (title) — встроена в tr */
+
+        /* Кнопки */
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 8px 0 4px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background var(--transition), transform 0.1s ease;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+        .btn-outline {
+            background: #fff;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        .btn-outline:hover {
+            background: #f0f4ff;
+        }
+        .btn-ghost {
+            background: #fff;
+            border: 2px solid var(--border);
+            color: var(--text-secondary);
+        }
+        .btn-ghost:hover {
+            background: #f5f5f5;
+        }
+
+        /* Статистика */
+        .stat {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin: 8px 0 0;
+            padding: 10px 16px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+        .stat-success {
+            background: var(--success-bg);
+            color: var(--success-text);
+        }
+        .stat-partial {
+            background: #fff8e1;
+            color: #8d6e00;
+        }
+        .stat-none {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        /* Чекбокс */
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 4px 0;
+            font-size: 0.95rem;
+        }
+        .checkbox-row input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        /* Пояснение */
+        .explanation p {
+            margin: 8px 0;
+        }
+        .explanation ul {
+            margin: 8px 0 8px 20px;
+        }
+        .explanation ul li {
+            margin: 4px 0;
+        }
+
+        @media (max-width: 640px) {
+            .btn-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .btn {
+                width: 100%;
+                text-align: center;
+            }
+            td input[type="number"] {
+                width: 65px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Заголовок -->
+        <div class="header">
+            <h1>🧠 Тренажёр: Таблица принятия решений</h1>
+            <p class="subtitle">Рассчитайте скидку для интернет-магазина — заполните пустые ячейки</p>
+        </div>
+
+        <!-- Условие задачи -->
+        <div class="card">
+            <h2>📋 Условие задачи (правила расчёта скидки)</h2>
+            <ul class="rules-list">
+                <li>Если статус <code>VIP</code> → скидка <strong>10%</strong> (всегда).</li>
+                <li>Если сумма заказа <code>&gt; 5000 руб.</code> и статус <strong>НЕ VIP</strong> → скидка <strong>5%</strong>.</li>
+                <li>Если статус <code>VIP</code> <strong>и</strong> сумма <code>&gt; 5000 руб.</code> → скидка <strong>15%</strong>.</li>
+                <li>Иначе скидка <strong>0%</strong>.</li>
+            </ul>
+        </div>
+
+        <!-- Таблица -->
+        <div class="card">
+            <h2>📊 Таблица принятия решений</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Статус VIP?</th>
+                            <th>Сумма &gt; 5000?</th>
+                            <th>Ожидаемая скидка (%)</th>
+                            <th>Правильно?</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Строки заполняются JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Строка с чекбоксом -->
+            <div class="checkbox-row">
+                <input type="checkbox" id="hintModeCheckbox">
+                <label for="hintModeCheckbox"><strong>Режим подсказок</strong> — показывать серые подсказки под полями ввода</label>
+            </div>
+
+            <!-- Кнопки -->
+            <div class="btn-row">
+                <button class="btn btn-primary" id="checkBtn">✅ Проверить все</button>
+                <button class="btn btn-outline" id="showAnswersBtn">💡 Показать правильные ответы</button>
+                <button class="btn btn-ghost" id="clearBtn">🔄 Очистить все</button>
+            </div>
+
+            <!-- Статистика -->
+            <div id="statsContainer" style="margin-top: 8px;"></div>
+        </div>
+
+        <!-- Пояснение техники -->
+        <div class="card explanation">
+            <h2>📘 Что такое «Таблица принятия решений»?</h2>
+            <p><strong>Decision Table</strong> — техника тест-дизайна, которая помогает не пропустить ни одной комбинации условий, когда результат зависит от нескольких факторов.</p>
+            <h3>Когда использовать?</h3>
+            <ul>
+                <li>Бизнес-логика с несколькими условиями (статус, сумма, роль, регион).</li>
+                <li>Сложные правила скидок, тарифов, прав доступа.</li>
+                <li>Когда устно перечислить все варианты невозможно и легко запутаться.</li>
+            </ul>
+            <h3>Как читать таблицу?</h3>
+            <p>Каждая строка — это <strong>одна комбинация условий</strong> и соответствующий ей <strong>ожидаемый результат</strong>. У нас 2 условия, каждое принимает 2 значения (Да/Нет). Общее количество строк = 2 × 2 = <strong>4</strong>. Эти 4 строки покрывают <strong>абсолютно все возможные ситуации</strong> — ничего не упущено.</p>
+            <h3>Почему именно 4 строки?</h3>
+            <p>Комбинаторика: 2 условия × 2 варианта = 4 комбинации. Если бы условий было 3, строк было бы 2³ = 8. Таблица заставляет явно описать результат для каждой комбинации, включая те, которые на первый взгляд кажутся «невозможными» — часто именно там прячутся баги.</p>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // Данные строк таблицы
+            const rowsData = [
+                { id: 0, vip: 'Да', sumOver: 'Да', correctAnswer: 15,
+                    hint: 'VIP + сумма > 5000 = максимальная скидка 15%' },
+                { id: 1, vip: 'Да', sumOver: 'Нет', correctAnswer: 10,
+                    hint: 'VIP всегда получает 10%, даже если сумма меньше 5000' },
+                { id: 2, vip: 'Нет', sumOver: 'Да', correctAnswer: 5,
+                    hint: 'Не VIP, но сумма > 5000 = скидка 5%' },
+                { id: 3, vip: 'Нет', sumOver: 'Нет', correctAnswer: 0,
+                hint: 'Не VIP и сумма ≤ 5000 = скидка 0%' },
+            ];
+
+            const tableBody = document.getElementById('tableBody');
+            const checkBtn = document.getElementById('checkBtn');
+            const showAnswersBtn = document.getElementById('showAnswersBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const hintModeCheckbox = document.getElementById('hintModeCheckbox');
+            const statsContainer = document.getElementById('statsContainer');
+
+            // Рендер таблицы
+            function renderTable() {
+                tableBody.innerHTML = '';
+                rowsData.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('data-row-id', row.id);
+                    tr.title = row.hint; // подсказка при наведении на строку
+
+                    tr.innerHTML = `
+                        <td>${row.id + 1}</td>
+                        <td><strong>${row.vip}</strong></td>
+                        <td><strong>${row.sumOver}</strong></td>
+                        <td>
+                            <input type="number" id="input-${row.id}" step="1" placeholder="?" aria-label="Введите скидку">
+                            <span class="hint-small" id="hintSmall-${row.id}" style="display:none;">${row.hint}</span>
+                        </td>
+                        <td><span class="indicator" id="indicator-${row.id}"></span></td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+
+                // Обновить видимость подсказок
+                toggleHints();
+            }
+
+            // Показать/скрыть подсказки
+            function toggleHints() {
+                const show = hintModeCheckbox.checked;
+                rowsData.forEach(row => {
+                    const hintEl = document.getElementById('hintSmall-' + row.id);
+                    if (hintEl) {
+                        hintEl.style.display = show ? 'block' : 'none';
+                    }
+                });
+            }
+
+            // Получить значение из поля ввода
+            function getInputValue(rowId) {
+                const input = document.getElementById('input-' + rowId);
+                if (!input) return null;
+                const val = input.value.trim();
+                if (val === '') return null;
+                const num = Number(val);
+                if (isNaN(num)) return null;
+                return num;
+            }
+
+            // Установить значение в поле ввода
+            function setInputValue(rowId, value) {
+                const input = document.getElementById('input-' + rowId);
+                if (input) {
+                    input.value = value;
+                }
+            }
+
+            // Очистить индикаторы и подсветку строк
+            function clearAllIndicators() {
+                rowsData.forEach(row => {
+                    const indicator = document.getElementById('indicator-' + row.id);
+                    if (indicator) indicator.textContent = '';
+                    const tr = document.querySelector(`tr[data-row-id="${row.id}"]`);
+                    if (tr) {
+                        tr.classList.remove('row-correct', 'row-incorrect');
+                    }
+                });
+                statsContainer.innerHTML = '';
+            }
+
+            // Проверить все строки
+            function checkAll() {
+                clearAllIndicators();
+                let correctCount = 0;
+                let totalFilled = 0;
+
+                rowsData.forEach(row => {
+                    const userVal = getInputValue(row.id);
+                    const indicator = document.getElementById('indicator-' + row.id);
+                    const tr = document.querySelector(`tr[data-row-id="${row.id}"]`);
+
+                    if (userVal === null) {
+                        // Поле не заполнено — не учитываем в статистике, но и не подсвечиваем
+                        if (indicator) indicator.textContent = '';
+                        return;
+                    }
+
+                    totalFilled++;
+                    const isCorrect = (userVal === row.correctAnswer);
+                    if (isCorrect) {
+                        correctCount++;
+                        if (indicator) indicator.textContent = '✅';
+                        if (tr) tr.classList.add('row-correct');
+                    } else {
+                        if (indicator) indicator.textContent = '❌';
+                        if (tr) tr.classList.add('row-incorrect');
+                    }
+                });
+
+                // Вывести статистику
+                if (totalFilled === 0) {
+                    statsContainer.innerHTML =
+                        '<span class="stat stat-none">Заполните хотя бы одно поле и нажмите «Проверить все»</span>';
+                } else if (correctCount === totalFilled && totalFilled === rowsData.length) {
+                    statsContainer.innerHTML =
+                        `<span class="stat stat-success">🎉 Отлично! ${correctCount} из ${totalFilled} верно — вы усвоили таблицу решений!</span>`;
+                } else {
+                    statsContainer.innerHTML =
+                        `<span class="stat stat-partial">📊 Результат: ${correctCount} из ${totalFilled} верно. Подумайте над ошибками и попробуйте снова.</span>`;
+                }
+            }
+
+            // Показать правильные ответы
+            function showCorrectAnswers() {
+                clearAllIndicators();
+                rowsData.forEach(row => {
+                    setInputValue(row.id, row.correctAnswer);
+                });
+                statsContainer.innerHTML =
+                    '<span class="stat stat-success">💡 Правильные ответы: 15%, 10%, 5%, 0% — теперь проверьте себя, нажав «Проверить все»</span>';
+            }
+
+            // Очистить все
+            function clearAll() {
+                rowsData.forEach(row => {
+                    setInputValue(row.id, '');
+                });
+                clearAllIndicators();
+                statsContainer.innerHTML = '';
+            }
+
+            // Обработчики событий
+            checkBtn.addEventListener('click', checkAll);
+            showAnswersBtn.addEventListener('click', showCorrectAnswers);
+            clearBtn.addEventListener('click', clearAll);
+            hintModeCheckbox.addEventListener('change', toggleHints);
+
+            // Инициализация
+            renderTable();
+        })();
+    </script>
+</body>

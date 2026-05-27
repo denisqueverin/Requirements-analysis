@@ -1,0 +1,31 @@
+.meetup-back {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.65rem 1rem;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.meetup-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #3182ce;
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 0.95rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.meetup-back-link:hover {
+  border-color: #3182ce;
+  background: #ebf4ff;
+}
+
+.meetup-back-link:active {
+  transform: scale(0.98);
+}

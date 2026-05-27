@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Анализатор требований — Найди серую зону</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --text-sec: #475569;
+      --border: #e2e8f0;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #f59e0b;
+      --accent-bg: #fffbeb;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --radius: 12px;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      --transition: all 0.25s ease;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header { text-align: center; margin-bottom: 32px; }
+    h1 { font-size: 1.8rem; margin-bottom: 8px; }
+    .subtitle { color: var(--text-sec); font-size: 1rem; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding: 16px;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .btn {
+      padding: 10px 16px;
+      border: none; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text-sec); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    
+    .counter { font-size: 0.95rem; font-weight: 600; color: var(--text-sec); }
+    .counter span.accent { color: var(--accent); }
+    .counter span.success { color: var(--success); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    /* Card Base */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      z-index: 1; /* Base layer */
+      transition: var(--transition);
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    
+    /* Card States */
+    .card.highlight-grey { background: var(--accent-bg); border-color: var(--accent); }
+    .card.highlight-clear { background: var(--success-bg); border-color: var(--success); }
+    
+    /* Active/Revealed Card - Raises above others */
+    .card.revealed { z-index: 100; }
+
+    .card-num {
+      position: absolute; top: -10px; left: 16px;
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; color: var(--text-sec);
+      font-weight: 600; z-index: 2;
+    }
+    .card-text { font-size: 1rem; margin: 12px 0 16px; line-height: 1.4; min-height: 40px; }
+    
+    .card-actions { display: flex; flex-direction: column; gap: 10px; }
+    .comment-area {
+      width: 100%; min-height: 60px; padding: 10px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-family: inherit; font-size: 0.9rem; resize: vertical;
+      background: #fafafa; transition: var(--transition);
+    }
+    .comment-area:focus { outline: none; border-color: var(--primary); background: #fff; }
+
+    /* Tooltip Logic */
+    .tooltip {
+      position: absolute;
+      top: calc(100% + 12px);
+      left: 0; 
+      width: 100%;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+      
+      /* Hidden state */
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      
+      /* Transition */
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      
+      /* Z-index higher than card to float over others */
+      z-index: 150; 
+    }
+    
+    /* Arrow */
+    .tooltip::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      left: 24px;
+      width: 12px; height: 12px;
+      transform: rotate(45deg);
+      border: 1px solid var(--border);
+      background: #fff;
+      z-index: -1;
+    }
+
+    /* Tooltip Colors */
+    .tooltip.grey { border: 1.5px solid var(--accent); color: #92400e; }
+    .tooltip.grey::before { border-color: var(--accent); background: var(--accent-bg); }
+    
+    .tooltip.clear { border: 1.5px solid var(--success); color: #065f46; }
+    .tooltip.clear::before { border-color: var(--success); background: var(--success-bg); }
+    
+    /* Visible State */
+    .card.revealed .tooltip { 
+      opacity: 1; 
+      transform: translateY(0); 
+      pointer-events: auto; 
+    }
+
+    /* Report Section */
+    .report {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .report h2 { margin-bottom: 16px; font-size: 1.3rem; display: flex; justify-content: space-between; align-items: center; }
+    .report-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .report-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px;
+      background: #f8fafc; border-radius: 8px; border: 1px dashed var(--border);
+      transition: var(--transition);
+    }
+    .report-item.resolved { background: var(--success-bg); border-color: var(--success); }
+    .report-item input[type="checkbox"] {
+      width: 18px; height: 18px; margin-top: 2px; cursor: pointer; accent-color: var(--success);
+    }
+    .report-item label { cursor: pointer; flex: 1; font-size: 0.95rem; }
+    .report-item .tag {
+      font-size: 0.7rem; padding: 2px 6px; border-radius: 4px;
+      background: #fff; border: 1px solid var(--border); color: var(--text-sec);
+      margin-top: 4px; display: inline-block;
+    }
+
+    footer {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-top: 24px;
+    }
+    footer h3 { margin-bottom: 10px; color: var(--text); }
+    footer p { margin-bottom: 10px; color: var(--text-sec); font-size: 0.95rem; }
+    footer ul { margin: 10px 0 16px 20px; color: var(--text-sec); font-size: 0.9rem; }
+    footer li { margin-bottom: 6px; }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+      .controls { flex-direction: column; align-items: stretch; }
+      .btn { justify-content: center; }
+      .tooltip { width: 90vw; left: -10vw; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🔍 Анализатор требований</h1>
+    <p class="subtitle">Бонусная программа: найдите серые зоны и подтвердите чёткие пункты</p>
+  </header>
+
+  <main>
+    <div class="controls">
+      <div>
+        <button class="btn btn-outline" id="btnReset">🔄 Перемешать и сбросить</button>
+      </div>
+      <div class="counter">
+        Проанализировано: <span id="counterChecked" class="success">0</span> | 
+        Найдено проблем: <span id="counterFound" class="accent">0</span> / <span id="counterTotal" class="accent">?</span>
+      </div>
+    </div>
+
+    <div class="grid" id="cardsContainer"></div>
+
+    <section class="report">
+      <h2>📊 Реестр серых зон <span style="font-size:0.8rem; color:var(--text-sec)">(кликните чекбокс для закрытия)</span></h2>
+      <ul class="report-list" id="reportList"></ul>
+    </section>
+
+    <footer>
+      <h3>💡 Что такое «серая зона»?</h3>
+      <p>Неоднозначность в требовании, приводящая к разным трактовкам. Примеры: неясные термины («постоянный клиент»), отсутствие границ («больше 5000» — это включая 5000 или нет?), отсутствие сроков («быстро сгорают»), логические противоречия.</p>
+      <ul>
+        <li>🔍 Ищите термины без определений: <em>«быстро», «много», «VIP», «постоянный».</em></li>
+        <li>📏 Проверяйте математические границы: <em>«больше X» vs «X и более».</em></li>
+        <li>🔀 Ищите конфликты: <em>«можно с купоном» против «не суммируется с акциями».</em></li>
+        <li>🌍 Уточняйте контекст: <em>«по местному времени», «в рабочие дни» (какие?), «на складе» (каком?).</em></li>
+      </ul>
+    </footer>
+  </main>
+
+<script>
+  // === DATA ===
+  const REQUIREMENTS_DB = [
+    { id: 1, text: "Пользователь может зарегистрироваться в программе лояльности через раздел «Мой профиль» на сайте или в мобильном приложении.", greyZone: null, type: "Чёткое" },
+    { id: 2, text: "Постоянные клиенты автоматически получают статус Gold и повышенный кешбэк 3%.", greyZone: "Не определено понятие «постоянный клиент». Какой критерий? (частота покупок, сумма за период, срок регистрации?)", type: "Неопределённый термин" },
+    { id: 3, text: "При сумме чека больше 5000 рублей начисляется 100 бонусных баллов.", greyZone: "Чёткая граница не указана: больше 5000 (>) или больше или равно (>=)? Как будет обработан чек ровно на 5000 ₽?", type: "Граничная неоднозначность" },
+    { id: 4, text: "Неиспользованные бонусные баллы сгорают быстро по истечении срока.", greyZone: "Отсутствует конкретный срок годности. «Быстро» — субъективный термин. Укажите точное количество дней/месяцев.", type: "Отсутствие метрики" },
+    { id: 5, text: "Бонусные баллы начисляются в течение 24 часов после подтверждения доставки товара.", greyZone: null, type: "Чёткое" },
+    { id: 6, text: "Бонусы не начисляются при покупке акционных товаров в некоторых случаях.", greyZone: "Какие именно случаи не перечислены. Отсутствует исчерпывающий список исключений (например, «кроме товаров категории X»).", type: "Неполное перечисление" },
+    { id: 7, text: "Максимальное списание бонусов при оплате заказа составляет не более 30% от итоговой суммы.", greyZone: "Есть ли минимальная сумма заказа для активации списания? Как округлять 30% (вверх/вниз/до целых)? Что делать с остатком баллов?", type: "Неучтённые edge-кейсы" },
+    { id: 8, text: "Бонусные баллы можно использовать вместе со скидочными купонами и промокодами.", greyZone: "Прямое логическое противоречие с Требованием #12. Необходимо уточнить приоритет правил.", type: "Противоречие" },
+    { id: 9, text: "Клиент может вернуть бонусы в случае возврата товара в течение 14 дней с момента покупки.", greyZone: null, type: "Чёткое" },
+    { id: 10, text: "VIP-клиенты получают двойные бонусы в выходные дни.", greyZone: "Не определено, какие дни считаются выходными (Сб+Вс или праздники?) и чей часовой пояс учитывается.", type: "Контекстуальная неясность" },
+    { id: 11, text: "Списание бонусов доступно только при оформлении заказа через сайт.", greyZone: null, type: "Чёткое" },
+    { id: 12, text: "Бонусная программа не суммируется с другими акциями, скидками и промокодами.", greyZone: "Прямое логическое противоречие с Требованием #8. Разработчик не поймёт, какое правило применить.", type: "Противоречие" }
+  ];
+
+  // === STATE ===
+  const STORAGE_KEY = 'greyZoneAnalysis_v2_toggle';
+  let state = { comments: {}, resolved: {}, revealedIds: [], order: [] };
+  let currentRequirements = [];
+
+  // === UTILS ===
+  function shuffleArray(array) {
+    let currentIndex = array.length, randomIndex;
+    while (currentIndex != 0) {
+      randomIndex = Math.floor(Math.random() * currentIndex);
+      currentIndex--;
+      [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+    }
+    return array;
+  }
+
+  // === INIT ===
+  function init() {
+    loadState();
+    
+    if (state.order.length !== REQUIREMENTS_DB.length) {
+      const ids = REQUIREMENTS_DB.map(r => r.id);
+      state.order = shuffleArray(ids);
+      saveState();
+    }
+
+    currentRequirements = state.order.map(id => REQUIREMENTS_DB.find(r => r.id === id));
+
+    renderCards();
+    renderReport();
+    updateCounters();
+    setupListeners();
+  }
+
+  function loadState() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        state.comments = parsed.comments || {};
+        state.resolved = parsed.resolved || {};
+        state.revealedIds = parsed.revealedIds || [];
+        state.order = parsed.order || [];
+      } catch (e) { console.error('State load error', e); }
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // === RENDER ===
+  function renderCards() {
+    const container = document.getElementById('cardsContainer');
+    container.innerHTML = '';
+    
+    currentRequirements.forEach(req => {
+      // Check if currently revealed
+      const isRevealed = state.revealedIds.includes(req.id);
+      const hasGreyZone = req.greyZone !== null;
+      
+      let cardClass = 'card';
+      if (isRevealed) {
+        cardClass += ' revealed';
+        cardClass += hasGreyZone ? ' highlight-grey' : ' highlight-clear';
+      }
+
+      const commentVal = state.comments[req.id] || '';
+      
+      // Tooltip content
+      const tooltipContent = hasGreyZone 
+        ? `⚠️ <strong>${req.type}:</strong> ${req.greyZone}` 
+        : '✅ Требование сформулировано чётко, метрики и условия однозначны.';
+      
+      const tooltipClass = hasGreyZone ? 'grey' : 'clear';
+      
+      // Button state
+      const btnIcon = isRevealed ? (hasGreyZone ? '⚠️' : '✅') : '🔍';
+      const btnText = isRevealed ? (hasGreyZone ? 'Найдена серая зона' : 'Чёткое требование') : 'Анализировать';
+
+      const card = document.createElement('div');
+      card.className = cardClass;
+      card.id = `card-${req.id}`;
+      card.innerHTML = `
+        <span class="card-num">Требование #${req.id}</span>
+        <p class="card-text">${req.text}</p>
+        <div class="tooltip ${tooltipClass}">${tooltipContent}</div>
+        <div class="card-actions">
+          <button class="btn btn-primary" onclick="toggleReveal(${req.id})">
+            ${btnIcon} ${btnText}
+          </button>
+          <textarea class="comment-area" placeholder="Ваши замечания или предложение по формулировке..." oninput="handleComment(${req.id}, this.value)">${commentVal}</textarea>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function renderReport() {
+    const list = document.getElementById('reportList');
+    list.innerHTML = '';
+    const greyZones = REQUIREMENTS_DB.filter(r => r.greyZone);
+    
+    greyZones.forEach(req => {
+      const isResolved = state.resolved[req.id] || false;
+      const li = document.createElement('li');
+      li.className = `report-item ${isResolved ? 'resolved' : ''}`;
+      li.innerHTML = `
+        <input type="checkbox" id="check-${req.id}" ${isResolved ? 'checked' : ''} onchange="handleResolve(${req.id}, this.checked)">
+        <label for="check-${req.id}">
+          <strong>#${req.id}:</strong> ${req.greyZone}
+          <div><span class="tag">${req.type}</span></div>
+        </label>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  // === ACTIONS (TOGGLE LOGIC ADDED HERE) ===
+  window.toggleReveal = function(id) {
+    const index = state.revealedIds.indexOf(id);
+    if (index > -1) {
+      // If already revealed, remove it (hide tooltip)
+      state.revealedIds.splice(index, 1);
+    } else {
+      // If not revealed, add it (show tooltip)
+      state.revealedIds.push(id);
+    }
+    saveState();
+    renderCards(); 
+    updateCounters();
+  };
+
+  window.handleComment = function(id, text) {
+    state.comments[id] = text;
+    saveState();
+  };
+
+  window.handleResolve = function(id, isChecked) {
+    state.resolved[id] = isChecked;
+    saveState();
+    renderReport(); 
+  };
+
+  window.resetGame = function() {
+    if(!confirm('Сбросить все результаты и перемешать требования заново?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = { comments: {}, resolved: {}, revealedIds: [], order: [] };
+    init();
+  };
+
+  function updateCounters() {
+    const totalGrey = REQUIREMENTS_DB.filter(r => r.greyZone).length;
+    const revealed = state.revealedIds.length;
+    const foundGrey = state.revealedIds.filter(id => REQUIREMENTS_DB.find(r => r.id === id)?.greyZone).length;
+    
+    document.getElementById('counterChecked').textContent = revealed;
+    document.getElementById('counterFound').textContent = foundGrey;
+    document.getElementById('counterTotal').textContent = totalGrey;
+  }
+
+  function setupListeners() {
+    document.getElementById('btnReset').addEventListener('click', resetGame);
+  }
+
+  // Start
+  init();
+</script>
+
+</body>
+</html>

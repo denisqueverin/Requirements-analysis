@@ -1,0 +1,21 @@
+.embed-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 100vh;
+  background: #f5f7fb;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.embed-header {
+  flex-shrink: 0;
+  padding: 0.5rem 0 0;
+}
+
+.embed-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #fff;
+}
